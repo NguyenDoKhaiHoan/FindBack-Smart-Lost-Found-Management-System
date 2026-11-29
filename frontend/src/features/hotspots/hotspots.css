@@ -140,10 +140,6 @@
 .hotspot-map .hotspot-archipelago-label::before {
   display: none;
 }
-.hotspot-heat {
-  position: absolute;
-  pointer-events: none;
-}
 .hotspot-tile-error {
   position: absolute;
   z-index: 500;

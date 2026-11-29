@@ -93,6 +93,7 @@ def test_public_hotspots_are_coarse_and_suppress_small_reporter_groups(world, hi
     result = world.client.get(PUBLIC)
     assert result.status_code == 200, result.text
     body = result.json()
+    assert "heatmap" not in body
     stats = body["statistics"]
     assert stats["total_events"] == 6
     assert stats["total_hotspots"] == 1
@@ -113,8 +114,6 @@ def test_public_hotspots_are_coarse_and_suppress_small_reporter_groups(world, hi
     assert len(rows) == 6
     assert set(rows[0]) == {"id", "title", "event_day"}
     assert "0901234567" not in details.text
-    heat = world.client.get(f"{PUBLIC}/heatmap").json()["heatmap"]
-    assert heat == body["heatmap"] and len(heat) == 1
 
     assert (
         world.client.get(PUBLIC, params={"category_id": str(electronics)}).json()["clusters"] == []

@@ -30,7 +30,6 @@ const empty: Analysis = {
     trend: null,
   },
   clusters: [],
-  heatmap: [],
   insights: [],
 }
 
@@ -56,6 +55,8 @@ describe('public hotspot map', () => {
     show()
     expect(await screen.findByText('Chưa có cụm đủ dữ liệu')).toBeVisible()
     expect(screen.getByText('Dữ liệu giả lập')).toBeVisible()
+    expect(screen.queryByRole('checkbox', { name: 'Bản đồ nhiệt' })).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Điểm nóng' })).toBeChecked()
   })
 
   it('retries an API failure', async () => {
@@ -110,7 +111,7 @@ describe('public hotspot map', () => {
           related_posts: [{ id: 'item-1', title: 'Mất ví ở thư viện', event_day: '2026-11-20' }],
         })
       if (path.includes('period=7'))
-        return Response.json({ ...empty, clusters: [cluster], heatmap: [cluster] })
+        return Response.json({ ...empty, clusters: [cluster] })
       return Response.json(empty)
     })
     vi.stubGlobal('fetch', requests)

@@ -32,7 +32,6 @@ def test_integrated_openapi_lists_all_business_operations(world):
         ("/api/ai/generate-post", "post"),
         ("/api/ai/chat", "post"),
         ("/api/ai/hotspots", "get"),
-        ("/api/ai/hotspots/heatmap", "get"),
         ("/api/ai/hotspots/statistics", "get"),
         ("/api/ai/hotspots/{cluster_id}", "get"),
     }

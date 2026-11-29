@@ -10,7 +10,6 @@ from app.modules.hotspots.schemas import (
     Analysis,
     ClusterDetail,
     ConfigPatch,
-    HeatmapResponse,
     HotspotQuery,
     Statistics,
 )
@@ -25,12 +24,6 @@ ClusterId = Annotated[str, Path(pattern=r"^[a-f0-9]{24}$")]
 @router.get("")
 def list_hotspots(request: Request, db: DatabaseSession, filters: Filters) -> Analysis:
     return request.app.state.hotspots.analyze(db, filters, "public").analysis
-
-
-@router.get("/heatmap")
-def heatmap(request: Request, db: DatabaseSession, filters: Filters) -> HeatmapResponse:
-    snapshot = request.app.state.hotspots.analyze(db, filters, "public").analysis
-    return HeatmapResponse(heatmap=snapshot.heatmap, is_demo=snapshot.is_demo)
 
 
 @router.get("/statistics")

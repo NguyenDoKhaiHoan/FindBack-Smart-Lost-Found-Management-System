@@ -26,9 +26,9 @@ const regionCenters: Record<string, [number, number]> = {
 export const regionCenter = (region: string) => regionCenters[region] ?? [16.2, 107.5]
 export const regionZoom = (region: string) => (region in regionCenters ? 13 : 6)
 
-export const density: Record<Density, { name: string; color: string; weight: number }> = {
-  low: { name: 'Thấp', color: '#269557', weight: 0.23 },
-  medium: { name: 'Trung bình', color: '#eab523', weight: 0.48 },
-  high: { name: 'Cao', color: '#f38132', weight: 0.74 },
-  very_high: { name: 'Rất cao', color: '#d63d27', weight: 1 },
+export const density: Record<Density, { name: string; color: string }> = {
+  low: { name: 'Thấp', color: '#269557' },
+  medium: { name: 'Trung bình', color: '#eab523' },
+  high: { name: 'Cao', color: '#f38132' },
+  very_high: { name: 'Rất cao', color: '#d63d27' },
 }

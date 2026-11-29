@@ -10,9 +10,8 @@ import {
   useMap,
   useMapEvents,
 } from 'react-leaflet'
-import simpleheat from 'simpleheat'
 import { density, regionCenter, regionZoom } from './geography'
-import type { Cluster, Point } from './api'
+import type { Cluster } from './api'
 import vietnamBoundary from './vietnam-boundary.json'
 import 'leaflet/dist/leaflet.css'
 import './hotspots.css'
@@ -132,11 +131,11 @@ function Basemap() {
 }
 
 function FitMap({
-  points,
+  clusters,
   region,
   vietnamOnly,
 }: {
-  points: Point[]
+  clusters: Cluster[]
   region: string
   vietnamOnly: boolean
 }) {
@@ -160,88 +159,28 @@ function FitMap({
     if (vietnamOnly) return
     map.setMinZoom(0)
     map.setMaxBounds(worldBounds)
-    if (points.length) {
-      const bounds = points.map(({ latitude, longitude }): LatLngTuple => [latitude, longitude])
+    if (clusters.length) {
+      const bounds = clusters.map(({ latitude, longitude }): LatLngTuple => [latitude, longitude])
       map.fitBounds(bounds, { padding: [34, 34], maxZoom: 15, animate: false })
     } else {
       map.setView(regionCenter(region), region ? regionZoom(region) : 6, { animate: false })
     }
-  }, [map, points, region, vietnamOnly])
-  return null
-}
-
-function HeatLayer({ points }: { points: Point[] }) {
-  const map = useMap()
-  useEffect(() => {
-    const overlay = map.getPane('overlayPane')
-    const canvas = document.createElement('canvas')
-    if (!overlay || !canvas.getContext('2d', { willReadFrequently: true })) return
-    canvas.className = 'hotspot-heat'
-    canvas.setAttribute('aria-hidden', 'true')
-    overlay.appendChild(canvas)
-    const heat = new simpleheat(canvas).radius(32, 27).max(1).gradient({
-      0.2: density.low.color,
-      0.48: density.medium.color,
-      0.74: density.high.color,
-      1: density.very_high.color,
-    })
-    let frame = 0
-    const draw = () => {
-      const { x, y } = map.getSize()
-      if (!x || !y) return
-      const topLeft = map.containerPointToLayerPoint([0, 0])
-      canvas.style.left = `${topLeft.x}px`
-      canvas.style.top = `${topLeft.y}px`
-      if (canvas.width !== x || canvas.height !== y) {
-        canvas.width = x
-        canvas.height = y
-      }
-      const positions = points.map(({ latitude, longitude, density_level }) => {
-        const position = map.latLngToContainerPoint([latitude, longitude])
-        return [position.x, position.y, density[density_level].weight] as [number, number, number]
-      })
-      heat.data(positions).draw(0.08)
-    }
-    const redraw = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(draw)
-    }
-    const hide = () => {
-      canvas.style.visibility = 'hidden'
-    }
-    const reveal = () => {
-      canvas.style.visibility = ''
-      redraw()
-    }
-    map.on('movestart', hide)
-    map.on('moveend resize', reveal)
-    redraw()
-    return () => {
-      map.off('movestart', hide)
-      map.off('moveend resize', reveal)
-      cancelAnimationFrame(frame)
-      canvas.remove()
-    }
-  }, [map, points])
+  }, [map, clusters, region, vietnamOnly])
   return null
 }
 
 export function HotspotMap({
-  points,
   clusters,
   region,
   vietnamOnly,
   selected,
-  showHeat,
   showMarkers,
   onSelect,
 }: {
-  points: Point[]
   clusters: Cluster[]
   region: string
   vietnamOnly: boolean
   selected: string | null
-  showHeat: boolean
   showMarkers: boolean
   onSelect: (id: string) => void
 }) {
@@ -250,7 +189,7 @@ export function HotspotMap({
       center={regionCenter(region)}
       zoom={6}
       className="hotspot-map"
-      aria-label="Bản đồ nhiệt thất lạc"
+      aria-label="Bản đồ điểm nóng thất lạc"
       scrollWheelZoom={false}
       zoomAnimation={false}
       zoomSnap={0.25}
@@ -260,8 +199,7 @@ export function HotspotMap({
     >
       <Basemap />
       {vietnamOnly && <VietnamOverview />}
-      <FitMap points={points} region={region} vietnamOnly={vietnamOnly} />
-      {showHeat && <HeatLayer points={points} />}
+      <FitMap clusters={clusters} region={region} vietnamOnly={vietnamOnly} />
       {showMarkers &&
         clusters.map((cluster) => (
           <CircleMarker

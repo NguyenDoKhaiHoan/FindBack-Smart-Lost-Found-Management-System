@@ -79,16 +79,13 @@ class Window(BaseModel):
     end_date: date
 
 
-class HeatPoint(BaseModel):
+class Cluster(BaseModel):
+    cluster_id: str
+    location_name: str
     latitude: float
     longitude: float
     event_count: int
     density_level: Density
-
-
-class Cluster(HeatPoint):
-    cluster_id: str
-    location_name: str
     top_categories: list[Count]
     peak_time: Count | None
     timeline: list[Count]
@@ -115,7 +112,6 @@ class Analysis(BaseModel):
     truncated: bool
     statistics: Statistics
     clusters: list[Cluster]
-    heatmap: list[HeatPoint]
     insights: list[str]
 
 
@@ -127,8 +123,3 @@ class RelatedPost(BaseModel):
 
 class ClusterDetail(Cluster):
     related_posts: list[RelatedPost]
-
-
-class HeatmapResponse(BaseModel):
-    is_demo: bool
-    heatmap: list[HeatPoint]

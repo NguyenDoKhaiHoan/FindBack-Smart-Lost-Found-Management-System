@@ -6,16 +6,13 @@ export type Count = { label: string; count: number }
 type Trend = { previous_count: number; change_percent: number }
 type Window = { start_date: string; end_date: string }
 
-export interface Point {
+export interface Cluster {
+  cluster_id: string
+  location_name: string
   latitude: number
   longitude: number
   event_count: number
   density_level: Density
-}
-
-export interface Cluster extends Point {
-  cluster_id: string
-  location_name: string
   top_categories: Count[]
   peak_time: Count | null
   timeline: Count[]
@@ -40,7 +37,6 @@ export interface Analysis {
     trend: Trend | null
   }
   clusters: Cluster[]
-  heatmap: Point[]
   insights: string[]
 }
 

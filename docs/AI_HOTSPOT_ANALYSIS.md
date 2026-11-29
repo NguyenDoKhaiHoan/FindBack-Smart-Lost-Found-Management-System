@@ -25,7 +25,7 @@ Tổng số trên bản đồ công khai là số báo cáo thuộc các cụm �
 4. Ngày và khung hai giờ dùng UTC+7. Kỳ trước có cùng số ngày lịch và tiếp giáp kỳ đang xem. So sánh của từng cụm dựa trên báo cáo kỳ trước nằm trong `eps` của thành viên cụm gần nhất. Hiện phần trăm thay đổi khi cả hai kỳ có ít nhất năm báo cáo.
 5. API công khai, quản trị và bốn công cụ chatbot dùng chung service. Backend lấy quyền chatbot từ JWT đã xác thực và tài khoản trong DB. Mô hình OpenAI chỉ chọn công cụ và tham số. Câu trả lời số liệu và nhận xét dashboard được dựng từ kết quả thống kê bằng quy tắc, không gửi dữ liệu thô hoặc tọa độ cá nhân đến mô hình.
 6. Cache theo phạm vi quyền, bộ lọc, kỳ, cấu hình và phiên bản dữ liệu xác định từ số lượng tin và thời điểm cập nhật gần nhất. Cache mỗi tiến trình giữ tối đa 24 mục trong 90 giây. Mỗi kỳ xử lý tối đa 6.000 báo cáo, phản hồi trả tối đa 100 cụm và 12 tin cho mỗi cụm. API gắn `truncated` khi chạm giới hạn. Di chuyển bản đồ chỉ vẽ lại phía trình duyệt.
-7. Giao diện dùng React Leaflet và lớp Canvas simpleheat. Màu từ xanh lá, vàng, cam đến đỏ thể hiện mức mật độ. Bản đồ nền tải khi người dùng mở bản đồ, có attribution hiển thị và không tải trước. [Chính sách ô bản đồ OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/)
+7. Giao diện dùng React Leaflet để đánh dấu tâm cụm trên bản đồ. Màu từ xanh lá, vàng, cam đến đỏ thể hiện mức mật độ của từng cụm. Bản đồ nền tải khi người dùng mở bản đồ, có attribution hiển thị và không tải trước. [Chính sách ô bản đồ OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/)
 
 ## API
 
@@ -33,8 +33,7 @@ FastAPI có hợp đồng theo kiểu dữ liệu tại `/openapi.json` và Swag
 
 | Phương thức và đường dẫn | Quyền và tác dụng |
 | --- | --- |
-| `GET /api/ai/hotspots` | Công khai. Kỳ, cụm, điểm nhiệt và thống kê tổng hợp. |
-| `GET /api/ai/hotspots/heatmap` | Công khai. Các tâm cụm đã làm tròn và trọng số theo mật độ. |
+| `GET /api/ai/hotspots` | Công khai. Kỳ, cụm và thống kê tổng hợp. |
 | `GET /api/ai/hotspots/statistics` | Công khai. Thống kê từ các cụm đủ điều kiện công bố. |
 | `GET /api/ai/hotspots/{cluster_id}` | Công khai. Chi tiết cụm và liên kết tới bài đăng công khai. |
 | `GET /api/admin/ai/hotspots` | ADMIN. Báo cáo chi tiết và so sánh kỳ trước. |
@@ -56,7 +55,7 @@ Chatbot có `get_lost_item_hotspots`, `get_hotspot_statistics`, `get_top_lost_ca
 
 - `0007_hotspot_analysis` thêm `posts.hotspot_zone`, chỉ mục `ix_posts_hotspot_period` và bảng singleton `hotspot_settings`. Tin cũ có `hotspot_zone = NULL`. Không điền tọa độ giả, không thay đổi các trường tọa độ cũ.
 - Backend thêm `scikit-learn` vào dependencies mặc định và dùng NumPy hiện có. Chạy CPU, không cần nhóm PyTorch.
-- Frontend thêm `leaflet`, `react-leaflet`, `simpleheat` và `@types/leaflet`. Biểu đồ dùng HTML và SVG. Map tải theo nhu cầu.
+- Frontend dùng `leaflet`, `react-leaflet` và `@types/leaflet`. Biểu đồ dùng HTML và SVG. Bản đồ tải theo nhu cầu.
 - Tile mặc định từ OSM. Có thể cấu hình `VITE_HOTSPOT_TILE_URL` khi nhà cung cấp thay đổi, kèm attribution theo giấy phép của nhà cung cấp. [React Leaflet](https://react-leaflet.js.org/docs/start-installation/) · [Scikit-learn DBSCAN](https://scikit-learn.org/stable/modules/generated/sklearn.cluster.DBSCAN.html)
 
 ## Chạy backend và frontend
@@ -95,7 +94,7 @@ uv run --no-sync uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8
 
 Seed cố định tạo 184 báo cáo giả lập từ nhiều tài khoản tại sáu nhóm địa điểm và một số vị trí nhiễu. Ngày được tạo tương đối với ngày seed để xem được kỳ hiện tại và kỳ trước. Bản đồ hiện nhãn **Dữ liệu giả lập** khi dùng backend demo. Chạy lại `create` không nhân đôi báo cáo. Muốn làm mới mốc ngày, xóa báo cáo demo rồi seed lại. Với cùng cấu hình, dùng `uv run --locked python -m app.modules.hotspots.demo delete` để xóa đúng các báo cáo do seed tạo. Các tài khoản demo được giữ để đăng nhập lại.
 
-1. Ở chế độ khách, mở `/ban-do-that-lac`. Chọn **30 ngày**, lọc **Thư viện**, bật hoặc tắt bản đồ nhiệt và điểm nóng. Nhấn cụm rồi mở một bài đăng liên quan.
+1. Ở chế độ khách, mở `/ban-do-that-lac`. Chọn **30 ngày**, lọc **Thư viện** và dùng ô **Điểm nóng** để ẩn hoặc hiện các dấu trên bản đồ. Nhấn cụm rồi mở một bài đăng liên quan.
 2. Đăng nhập `hotspot-user@example.org` bằng mật khẩu demo. Xác nhận tài khoản bị chặn ở đường dẫn quản trị. Đăng tin mất đồ, chọn **Góp vị trí gần đúng vào Bản đồ thất lạc**, chọn loại địa điểm và đặt ghim. Mở sửa tin để đổi hoặc bỏ ghim.
 3. Đăng nhập `hotspot-admin@example.org` bằng cùng mật khẩu. Mở phân tích, chọn gộp theo tuần hoặc tháng, đối chiếu kỳ trước, đổi bán kính DBSCAN, phân tích lại và tải CSV.
 4. Với OpenAI đã được cấu hình, hỏi chatbot về khung giờ hoặc địa điểm báo mất nhiều. Dữ liệu demo được ghi rõ trong câu trả lời. Các kiểm thử gọi bốn công cụ cũng chạy với phản hồi mô hình giả lập.
@@ -113,13 +112,13 @@ npm test
 npm run build
 ```
 
-Kiểm thử backend gồm Haversine, DBSCAN, nhiễu, tọa độ lỗi, loại trùng, quyền và phạm vi, cấu hình, cache sau sửa ghim, CSV, lịch sử theo kỳ và bốn công cụ chatbot. Kiểm thử frontend bao gồm dữ liệu rỗng, lỗi API và thử lại, bộ lọc và liên kết công khai. Các luồng này cũng được thử trên trình duyệt với backend demo, gồm canvas heatmap, popup, tài khoản USER/ADMIN, lưu ghim và tải CSV.
+Kiểm thử backend gồm Haversine, DBSCAN, nhiễu, tọa độ lỗi, loại trùng, quyền và phạm vi, cấu hình, cache sau sửa ghim, CSV, lịch sử theo kỳ và bốn công cụ chatbot. Kiểm thử frontend bao gồm dữ liệu rỗng, lỗi API và thử lại, bộ lọc và liên kết công khai. Các luồng này cũng được thử trên trình duyệt với backend demo, gồm popup, tài khoản USER/ADMIN, lưu ghim và tải CSV.
 
 Kết quả kiểm thử ngày 26/11/2026
 
 - Backend 290 đạt, 9 bài dành cho PostgreSQL được bỏ qua trong môi trường SQLite. Kiểm tra nâng và hạ migration SQLite xác nhận các tọa độ cũ vẫn đúng giá trị.
 - Frontend 42 đạt. Lint, TypeScript và bản build production đều đạt.
-- Demo 184 báo cáo sinh sáu cụm công khai trong kỳ mặc định. Kiểm tra Postman xác nhận nhãn demo, độ làm tròn tọa độ, heatmap và yêu cầu xác thực ở API quản trị.
+- Demo 184 báo cáo sinh sáu cụm công khai trong kỳ mặc định. Kiểm tra Postman xác nhận nhãn demo, độ làm tròn tọa độ và yêu cầu xác thực ở API quản trị.
 - Hai câu hỏi qua OpenAI thật được đối chiếu với API demo theo khu vực nhiều báo cáo nhất và khung giờ cao điểm tại thư viện.
 
 ## Tệp triển khai

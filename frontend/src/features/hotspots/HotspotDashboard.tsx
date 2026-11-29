@@ -19,7 +19,6 @@ import './hotspots.css'
 const HotspotMap = lazy(() =>
   import('./HotspotMap').then((module) => ({ default: module.HotspotMap })),
 )
-const emptyPoints = [] as Analysis['heatmap']
 const initialFilters: Filters = {
   period: '',
   category_id: '',
@@ -60,7 +59,6 @@ export function HotspotDashboard({ admin = false }: { admin?: boolean }) {
   const [dates, setDates] = useState({ start_date: '', end_date: '' })
   const [area, setArea] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
-  const [showHeat, setShowHeat] = useState(true)
   const [showMarkers, setShowMarkers] = useState(true)
   const detailsSection = useRef<HTMLElement>(null)
   const queryClient = useQueryClient()
@@ -264,17 +262,9 @@ export function HotspotDashboard({ admin = false }: { admin?: boolean }) {
             <section className="panel hotspot-map-panel">
               <div className="hotspot-panel-heading">
                 <h2>
-                  <MapPin size={20} aria-hidden="true" /> Bản đồ mật độ
+                  <MapPin size={20} aria-hidden="true" /> Bản đồ điểm nóng
                 </h2>
                 <div className="hotspot-toggles">
-                  <label className="hotspot-check">
-                    <input
-                      type="checkbox"
-                      checked={showHeat}
-                      onChange={(event) => setShowHeat(event.currentTarget.checked)}
-                    />{' '}
-                    Bản đồ nhiệt
-                  </label>
                   <label className="hotspot-check">
                     <input
                       type="checkbox"
@@ -295,12 +285,10 @@ export function HotspotDashboard({ admin = false }: { admin?: boolean }) {
                 }
               >
                 <HotspotMap
-                  points={areaQuery ? clusters : (analysis.data?.heatmap ?? emptyPoints)}
                   clusters={clusters}
                   vietnamOnly={vietnamOnly}
                   selected={selected}
                   region={filters.location_id}
-                  showHeat={showHeat}
                   showMarkers={showMarkers}
                   onSelect={setSelected}
                 />
