@@ -35,14 +35,14 @@ def hotspot_reply(
 ) -> ChatResult:
     if args.managed_only:
         return ChatResult(
-            reply="FindBack hiện chưa có phân quyền theo địa điểm quản lý. Bạn có thể chọn "
-            "khu vực và loại địa điểm trên Bản đồ thất lạc.",
+            reply="FindBack hiện chưa có phân quyền theo địa điểm quản lý. Bạn có thể hỏi "
+            "theo thành phố hoặc nhóm địa điểm.",
             action="hotspots",
         )
     if args.unsupported_place:
         return ChatResult(
-            reply="Bản đồ hiện hỗ trợ thống kê theo thành phố và nhóm địa điểm như thư viện, "
-            "căn tin, bãi gửi xe. Bạn có thể chọn một nhóm hoặc thành phố để xem.",
+            reply="FindBack thống kê theo thành phố và nhóm địa điểm như thư viện, căn tin "
+            "và bãi gửi xe. Bạn có thể hỏi theo một thành phố hoặc nhóm địa điểm.",
             action="hotspots",
         )
     result = service.analyze(

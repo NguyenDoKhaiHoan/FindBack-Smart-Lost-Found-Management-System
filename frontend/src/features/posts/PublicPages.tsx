@@ -24,10 +24,14 @@ import { useSession } from '../auth/session'
 import { ImageSearch, SuggestedMatches } from '../ai/AISearch'
 import { PostDraftAssistant } from '../ai/PostDraftAssistant'
 import type { Draft } from '../ai/api'
-import type { HotspotPin } from '../hotspots/api'
-import { HotspotPinEditor } from '../hotspots/HotspotPinEditor'
-import { regions as locations } from '../hotspots/geography'
 import { PostCard } from './PostCard'
+
+const locations = [
+  ['VN-HN', 'Hà Nội'],
+  ['VN-SG', 'TP. Hồ Chí Minh'],
+  ['VN-DN', 'Đà Nẵng'],
+  ['OTHER', 'Khu vực khác'],
+] as const
 
 const colors = [
   ['BLACK', 'Đen'],
@@ -414,8 +418,6 @@ function PostEditor({
   const queryClient = useQueryClient()
   const editor = useRef<HTMLFormElement>(null)
   const [type, setType] = useState(post?.type ?? initialType)
-  const [locationCode, setLocationCode] = useState(post?.location_code ?? 'OTHER')
-  const [pin, setPin] = useState<HotspotPin | null | 'choosing'>()
   const [categoryId, setCategoryId] = useState(post?.category_id ?? '')
   const [customName, setCustomName] = useState(post?.item_name ?? '')
   const otherCategory = categories.find((category) => category.name === 'Khác')
@@ -434,7 +436,6 @@ function PostEditor({
           : (await postsApi.create({ ...body, type })).id)
       setSavedId(id)
       void queryClient.invalidateQueries({ queryKey: ['posts'] })
-      void queryClient.invalidateQueries({ queryKey: ['hotspots'] })
       const remaining = [...files]
       try {
         while (remaining.length > 0) {
@@ -470,21 +471,14 @@ function PostEditor({
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (save.isPending || fileError || (type === 'LOST' && pin === 'choosing')) return
+    if (save.isPending || fileError) return
     const form = new FormData(event.currentTarget)
     const value = (key: string) => String(form.get(key) ?? '').trim()
     const itemName = isOtherCategory ? value('item_name') : ''
-    const pinChange =
-      type === 'LOST' && pin !== 'choosing'
-        ? pin === null
-          ? { hotspot_zone: null, latitude: null, longitude: null }
-          : pin
-        : undefined
     const body: PostInput = {
       title: value('title'),
       category_id: value('category_id'),
       ...(itemName || post?.item_name ? { item_name: itemName || null } : {}),
-      ...pinChange,
       location: value('location'),
       location_code: value('location_code'),
       description: value('description'),
@@ -504,10 +498,7 @@ function PostEditor({
             <select
               name="type"
               value={type}
-              onChange={(event) => {
-                setType(event.currentTarget.value === 'FOUND' ? 'FOUND' : 'LOST')
-                setPin(undefined)
-              }}
+              onChange={(event) => setType(event.currentTarget.value === 'FOUND' ? 'FOUND' : 'LOST')}
             >
               <option value="LOST">Tôi bị mất đồ</option>
               <option value="FOUND">Tôi nhặt được đồ</option>
@@ -548,11 +539,7 @@ function PostEditor({
         )}
         <label className="field">
           Khu vực
-          <select
-            name="location_code"
-            value={locationCode}
-            onChange={(event) => setLocationCode(event.currentTarget.value)}
-          >
+          <select name="location_code" defaultValue={post?.location_code ?? 'OTHER'}>
             {locations.map(([code, name]) => (
               <option key={code} value={code}>
                 {name}
@@ -564,9 +551,6 @@ function PostEditor({
           Địa điểm
           <input name="location" required maxLength={255} defaultValue={post?.location ?? ''} />
         </label>
-        {type === 'LOST' && (
-          <HotspotPinEditor postId={post?.id} region={locationCode} onChange={setPin} />
-        )}
         <label className="field">
           Thời điểm mất hoặc nhặt được
           <input
@@ -657,7 +641,7 @@ function PostEditor({
       <div className="live-actions">
         <button
           className="button button-primary"
-          disabled={save.isPending || Boolean(fileError) || (type === 'LOST' && pin === 'choosing')}
+          disabled={save.isPending || Boolean(fileError)}
           type="submit"
         >
           {save.isPending

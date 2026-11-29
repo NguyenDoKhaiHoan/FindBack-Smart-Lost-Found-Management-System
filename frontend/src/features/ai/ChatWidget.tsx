@@ -21,13 +21,11 @@ const questions = [
   'Tìm giúp tôi ví đen gần thư viện.',
   'Có gợi ý nào cho tin mất đồ của tôi?',
 ]
-const actions: Record<ChatAction, [string, string]> = {
+const actions: Partial<Record<ChatAction, [string, string]>> = {
   create_lost: ['/dang-tin?loai=lost', 'Đăng tin mất đồ'],
   create_found: ['/dang-tin?loai=found', 'Đăng tin nhặt được đồ'],
   explore: ['/kham-pha', 'Mở trang khám phá'],
   guide: ['/huong-dan', 'Xem hướng dẫn'],
-  hotspots: ['/ban-do-that-lac', 'Mở bản đồ thất lạc'],
-  hotspots_admin: ['/quan-tri/phan-tich-that-lac', 'Mở phân tích thất lạc'],
 }
 
 const followUps = [
@@ -173,76 +171,79 @@ function ChatThread({
             ))}
           </div>
         )}
-        {turns.map(({ question, answer }, index) => (
-          <div className="ai-chat-turn" key={index}>
-            <p className="ai-chat-user">{question}</p>
-            <p className="ai-chat-reply">{answer.reply}</p>
-            {answer.map_place && <MapLink place={answer.map_place} />}
-            {answer.related_items.map((item, itemIndex) => (
-              <AICard
-                key={item.item_id}
-                item={item}
-                onNavigate={close}
-                select={
-                  answer.can_select_item && !send.isPending
-                    ? () =>
-                        submit(`Xem gợi ý cho ${(item.title || 'tin này').slice(0, 240)}`, {
-                          item: item.item_id,
-                        })
-                    : undefined
-                }
-              >
-                {answer.related_items.length > 1 && (
-                  <span>Tin số {item.result_number ?? itemIndex + 1}</span>
-                )}
-                {Boolean(item.reasons?.length) && (
-                  <ul>
-                    {item.reasons?.slice(0, 3).map((reason) => (
-                      <li key={reason}>{reason}</li>
+        {turns.map(({ question, answer }, index) => {
+          const action = answer.action && actions[answer.action]
+          return (
+            <div className="ai-chat-turn" key={index}>
+              <p className="ai-chat-user">{question}</p>
+              <p className="ai-chat-reply">{answer.reply}</p>
+              {answer.map_place && <MapLink place={answer.map_place} />}
+              {answer.related_items.map((item, itemIndex) => (
+                <AICard
+                  key={item.item_id}
+                  item={item}
+                  onNavigate={close}
+                  select={
+                    answer.can_select_item && !send.isPending
+                      ? () =>
+                          submit(`Xem gợi ý cho ${(item.title || 'tin này').slice(0, 240)}`, {
+                            item: item.item_id,
+                          })
+                      : undefined
+                  }
+                >
+                  {answer.related_items.length > 1 && (
+                    <span>Tin số {item.result_number ?? itemIndex + 1}</span>
+                  )}
+                  {Boolean(item.reasons?.length) && (
+                    <ul>
+                      {item.reasons?.slice(0, 3).map((reason) => (
+                        <li key={reason}>{reason}</li>
+                      ))}
+                    </ul>
+                  )}
+                </AICard>
+              ))}
+              {answer.can_review_items && index === turns.length - 1 && (
+                <div className="ai-chat-followups" aria-label="Hỏi tiếp về kết quả">
+                  {followUps
+                    .filter(
+                      (entry) =>
+                        entry.topic !== 'why' || Boolean(answer.related_items[0]?.reasons?.length),
+                    )
+                    .map(({ topic, label, question }) => (
+                      <button
+                        key={topic}
+                        type="button"
+                        className="button button-secondary"
+                        disabled={send.isPending}
+                        onClick={() => submit(question, { review: { topic, number: 1 } })}
+                      >
+                        {answer.related_items.length > 1 ? `${label} · Tin 1` : label}
+                      </button>
                     ))}
-                  </ul>
-                )}
-              </AICard>
-            ))}
-            {answer.can_review_items && index === turns.length - 1 && (
-              <div className="ai-chat-followups" aria-label="Hỏi tiếp về kết quả">
-                {followUps
-                  .filter(
-                    (entry) =>
-                      entry.topic !== 'why' || Boolean(answer.related_items[0]?.reasons?.length),
-                  )
-                  .map(({ topic, label, question }) => (
+                  {answer.related_items.length > 1 && (
                     <button
-                      key={topic}
                       type="button"
                       className="button button-secondary"
                       disabled={send.isPending}
-                      onClick={() => submit(question, { review: { topic, number: 1 } })}
+                      onClick={() =>
+                        submit('So sánh hai tin đầu.', { compare: { first: 1, second: 2 } })
+                      }
                     >
-                      {answer.related_items.length > 1 ? `${label} · Tin 1` : label}
+                      So sánh 2 tin đầu
                     </button>
-                  ))}
-                {answer.related_items.length > 1 && (
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    disabled={send.isPending}
-                    onClick={() =>
-                      submit('So sánh hai tin đầu.', { compare: { first: 1, second: 2 } })
-                    }
-                  >
-                    So sánh 2 tin đầu
-                  </button>
-                )}
-              </div>
-            )}
-            {answer.action && (
-              <Link className="text-link" to={actions[answer.action][0]} onClick={close}>
-                {actions[answer.action][1]}
-              </Link>
-            )}
-          </div>
-        ))}
+                  )}
+                </div>
+              )}
+              {action && (
+                <Link className="text-link" to={action[0]} onClick={close}>
+                  {action[1]}
+                </Link>
+              )}
+            </div>
+          )
+        })}
         {send.isPending && <p className="ai-chat-user">{send.variables?.text}</p>}
         <ApiFeedback pending={send.isPending} error={send.error} />
       </div>

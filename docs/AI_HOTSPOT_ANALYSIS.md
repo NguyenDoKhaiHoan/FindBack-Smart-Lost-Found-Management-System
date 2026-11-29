@@ -1,31 +1,30 @@
 # FindBack AI Lost-Item Hotspot Analysis
 
-FindBack dùng DBSCAN với khoảng cách Haversine để nhóm các báo cáo mất đồ theo vị trí. Bản đồ công khai ở `/ban-do-that-lac`. Quản trị viên mở **Quản trị → Phân tích thất lạc** hoặc vào `/quan-tri/phan-tich-that-lac`.
+FindBack dùng DBSCAN với khoảng cách Haversine để nhóm các báo cáo mất đồ theo vị trí. Các kết quả phân tích có thể truy cập qua API và chatbot. Trang bản đồ, màn hình phân tích quản trị và phần góp ghim trong biểu mẫu đăng tin đã được gỡ khỏi giao diện web.
 
 ## Phân quyền và dữ liệu
 
 | Đối tượng | Quyền trên backend |
 | --- | --- |
-| Khách, USER | Xem bản đồ tổng hợp và các liên kết tới bài đăng công khai trong cụm đủ điều kiện. |
-| Chủ tin LOST | Chọn, thay đổi hoặc bỏ đóng góp một ghim gần đúng cho tin của mình. |
-| ADMIN | Xem số liệu toàn hệ thống về báo cáo có vị trí, biểu đồ, so sánh theo kỳ, cấu hình DBSCAN, phân tích lại và tải CSV. |
+| Khách, USER | Đọc thống kê tổng hợp và các bài đăng công khai trong cụm đủ điều kiện qua API. |
+| Chủ tin LOST | Đọc, thay đổi hoặc bỏ ghim gần đúng của tin qua API. |
+| ADMIN | Đọc thống kê toàn hệ thống và số liệu so sánh theo kỳ, cấu hình DBSCAN, chạy lại phân tích và tải CSV qua API. |
 | LOCATION MANAGER | FindBack hiện chỉ cấp vai trò USER và ADMIN. Dashboard theo địa điểm và phân công manager chưa có trong mô hình quyền hiện tại. |
 
 Chỉ báo cáo LOST đủ dữ liệu, người đăng đã chọn đóng góp vị trí, tin công khai còn hoặc đã đóng, có thời điểm xảy ra hợp lệ mới được dùng. Tin FOUND, tin ẩn, tin đã xóa, tọa độ thiếu hoặc sai và thời điểm tương lai bị loại. Báo cáo trùng người đăng, phút xảy ra, vị trí, danh mục và tên đồ được gộp khi tiêu đề cũng trùng sau chuẩn hóa. Tọa độ của tin lịch sử chưa chọn tham gia giữ nguyên trong cơ sở dữ liệu.
 
 Ghim đóng góp được lưu tới ba chữ số thập phân. Công chúng chỉ nhận tâm cụm làm tròn tới hai chữ số và cụm từ ít nhất năm tài khoản khác nhau. Các mục danh mục và khung giờ công khai cần ít nhất ba báo cáo. Dữ liệu riêng theo giờ, tọa độ từng tin và điểm nhiễu không xuất hiện trong API công khai. API bài đăng liên quan trả mã tin, tiêu đề công khai đã che email và số điện thoại nhận dạng được, và ngày xảy ra. Chủ tin đọc vị trí mình đã góp qua endpoint xác thực riêng.
 
-Tổng số trên bản đồ công khai là số báo cáo thuộc các cụm đủ điều kiện công bố. Trang quản trị đếm cả báo cáo có vị trí nằm ngoài cụm. Mật độ là mức tương đối dựa trên số báo cáo trong kỳ, không phải xác suất dự báo mất đồ.
+Tổng số trong API công khai là số báo cáo thuộc các cụm đủ điều kiện công bố. API quản trị đếm cả báo cáo có vị trí nằm ngoài cụm. Mật độ là mức tương đối dựa trên số báo cáo trong kỳ, không phải xác suất dự báo mất đồ.
 
 ## Kiến trúc
 
-1. Biểu mẫu tin LOST giữ tọa độ tùy chọn trong các trường `posts.latitude`, `posts.longitude` hiện có. `posts.hotspot_zone` lưu nhóm địa điểm công cộng do chủ tin chọn và biểu thị việc đồng ý đóng góp.
+1. API tin LOST nhận tọa độ tùy chọn và lưu trong các trường `posts.latitude`, `posts.longitude`. `posts.hotspot_zone` lưu nhóm địa điểm công cộng do chủ tin chọn và biểu thị việc đồng ý đóng góp.
 2. `HotspotService` đọc và chuẩn hóa dữ liệu, áp dụng bộ lọc, loại trùng, rồi gọi `clustering.py`. Scikit-learn nhận tọa độ theo radian, với `eps` theo mét chia cho bán kính Trái Đất 6.371.008,8 m. Mặc định `eps=200 m`, `min_samples=5`. Nhãn `-1` là nhiễu. Các ghim trùng tọa độ được nén và đếm bằng `sample_weight`.
 3. Ngưỡng mặc định theo số báo cáo mỗi cụm là thấp dưới 10, trung bình từ 10, cao từ 20 và rất cao từ 35. Một cụm được đặt tên bằng loại địa điểm công cộng và thành phố chiếm nhiều báo cáo nhất trong cụm.
 4. Ngày và khung hai giờ dùng UTC+7. Kỳ trước có cùng số ngày lịch và tiếp giáp kỳ đang xem. So sánh của từng cụm dựa trên báo cáo kỳ trước nằm trong `eps` của thành viên cụm gần nhất. Hiện phần trăm thay đổi khi cả hai kỳ có ít nhất năm báo cáo.
-5. API công khai, quản trị và bốn công cụ chatbot dùng chung service. Backend lấy quyền chatbot từ JWT đã xác thực và tài khoản trong DB. Mô hình OpenAI chỉ chọn công cụ và tham số. Câu trả lời số liệu và nhận xét dashboard được dựng từ kết quả thống kê bằng quy tắc, không gửi dữ liệu thô hoặc tọa độ cá nhân đến mô hình.
-6. Cache theo phạm vi quyền, bộ lọc, kỳ, cấu hình và phiên bản dữ liệu xác định từ số lượng tin và thời điểm cập nhật gần nhất. Cache mỗi tiến trình giữ tối đa 24 mục trong 90 giây. Mỗi kỳ xử lý tối đa 6.000 báo cáo, phản hồi trả tối đa 100 cụm và 12 tin cho mỗi cụm. API gắn `truncated` khi chạm giới hạn. Di chuyển bản đồ chỉ vẽ lại phía trình duyệt.
-7. Giao diện dùng React Leaflet để đánh dấu tâm cụm trên bản đồ. Màu từ xanh lá, vàng, cam đến đỏ thể hiện mức mật độ của từng cụm. Bản đồ nền tải khi người dùng mở bản đồ, có attribution hiển thị và không tải trước. [Chính sách ô bản đồ OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/)
+5. API công khai, quản trị và bốn công cụ chatbot dùng chung service. Backend lấy quyền chatbot từ JWT đã xác thực và tài khoản trong DB. Mô hình OpenAI chỉ chọn công cụ và tham số. Câu trả lời số liệu và nhận xét trong API được dựng từ kết quả thống kê bằng quy tắc, không gửi dữ liệu thô hoặc tọa độ cá nhân đến mô hình.
+6. Cache theo phạm vi quyền, bộ lọc, kỳ, cấu hình và phiên bản dữ liệu xác định từ số lượng tin và thời điểm cập nhật gần nhất. Cache mỗi tiến trình giữ tối đa 24 mục trong 90 giây. Mỗi kỳ xử lý tối đa 6.000 báo cáo, phản hồi trả tối đa 100 cụm và 12 tin cho mỗi cụm. API gắn `truncated` khi chạm giới hạn.
 
 ## API
 
@@ -54,9 +53,7 @@ Chatbot có `get_lost_item_hotspots`, `get_hotspot_statistics`, `get_top_lost_ca
 ## Migration và thư viện
 
 - `0007_hotspot_analysis` thêm `posts.hotspot_zone`, chỉ mục `ix_posts_hotspot_period` và bảng singleton `hotspot_settings`. Tin cũ có `hotspot_zone = NULL`. Không điền tọa độ giả, không thay đổi các trường tọa độ cũ.
-- Backend thêm `scikit-learn` vào dependencies mặc định và dùng NumPy hiện có. Chạy CPU, không cần nhóm PyTorch.
-- Frontend dùng `leaflet`, `react-leaflet` và `@types/leaflet`. Biểu đồ dùng HTML và SVG. Bản đồ tải theo nhu cầu.
-- Tile mặc định từ OSM. Có thể cấu hình `VITE_HOTSPOT_TILE_URL` khi nhà cung cấp thay đổi, kèm attribution theo giấy phép của nhà cung cấp. [React Leaflet](https://react-leaflet.js.org/docs/start-installation/) · [Scikit-learn DBSCAN](https://scikit-learn.org/stable/modules/generated/sklearn.cluster.DBSCAN.html)
+- Backend dùng `scikit-learn` và NumPy trong dependencies mặc định. Chạy trên CPU. [Scikit-learn DBSCAN](https://scikit-learn.org/stable/modules/generated/sklearn.cluster.DBSCAN.html)
 
 ## Chạy backend và frontend
 
@@ -92,11 +89,11 @@ uv run --locked python -m app.modules.hotspots.demo create
 uv run --no-sync uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
-Seed cố định tạo 184 báo cáo giả lập từ nhiều tài khoản tại sáu nhóm địa điểm và một số vị trí nhiễu. Ngày được tạo tương đối với ngày seed để xem được kỳ hiện tại và kỳ trước. Bản đồ hiện nhãn **Dữ liệu giả lập** khi dùng backend demo. Chạy lại `create` không nhân đôi báo cáo. Muốn làm mới mốc ngày, xóa báo cáo demo rồi seed lại. Với cùng cấu hình, dùng `uv run --locked python -m app.modules.hotspots.demo delete` để xóa đúng các báo cáo do seed tạo. Các tài khoản demo được giữ để đăng nhập lại.
+Seed cố định tạo 184 báo cáo giả lập từ nhiều tài khoản tại sáu nhóm địa điểm và một số vị trí nhiễu. Ngày được tạo tương đối với ngày seed để xem được kỳ hiện tại và kỳ trước. API phân tích trả `is_demo: true` khi dùng backend demo. Chạy lại `create` không nhân đôi báo cáo. Muốn làm mới mốc ngày, xóa báo cáo demo rồi seed lại. Với cùng cấu hình, dùng `uv run --locked python -m app.modules.hotspots.demo delete` để xóa đúng các báo cáo do seed tạo. Các tài khoản demo được giữ để đăng nhập lại.
 
-1. Ở chế độ khách, mở `/ban-do-that-lac`. Chọn **30 ngày**, lọc **Thư viện** và dùng ô **Điểm nóng** để ẩn hoặc hiện các dấu trên bản đồ. Nhấn cụm rồi mở một bài đăng liên quan.
-2. Đăng nhập `hotspot-user@example.org` bằng mật khẩu demo. Xác nhận tài khoản bị chặn ở đường dẫn quản trị. Đăng tin mất đồ, chọn **Góp vị trí gần đúng vào Bản đồ thất lạc**, chọn loại địa điểm và đặt ghim. Mở sửa tin để đổi hoặc bỏ ghim.
-3. Đăng nhập `hotspot-admin@example.org` bằng cùng mật khẩu. Mở phân tích, chọn gộp theo tuần hoặc tháng, đối chiếu kỳ trước, đổi bán kính DBSCAN, phân tích lại và tải CSV.
+1. Gọi `GET /api/ai/hotspots?period=30&zone=LIBRARY`, rồi dùng mã cụm để đọc chi tiết và các bài đăng liên quan.
+2. Đăng nhập `hotspot-user@example.org` bằng mật khẩu demo. Gọi API quản trị để kiểm tra quyền. Dùng API bài đăng để tạo tin mất đồ có ghim, đọc ghim, đổi hoặc bỏ ghim.
+3. Đăng nhập `hotspot-admin@example.org` bằng cùng mật khẩu. Gọi API quản trị để xem số liệu theo tuần hoặc tháng, đối chiếu kỳ trước, đổi bán kính DBSCAN, phân tích lại và tải CSV.
 4. Với OpenAI đã được cấu hình, hỏi chatbot về khung giờ hoặc địa điểm báo mất nhiều. Dữ liệu demo được ghi rõ trong câu trả lời. Các kiểm thử gọi bốn công cụ cũng chạy với phản hồi mô hình giả lập.
 
 ## Kiểm thử và phạm vi
@@ -110,9 +107,10 @@ uv run --no-sync pytest -q
 npm run lint
 npm test
 npm run build
+npm run test:production
 ```
 
-Kiểm thử backend gồm Haversine, DBSCAN, nhiễu, tọa độ lỗi, loại trùng, quyền và phạm vi, cấu hình, cache sau sửa ghim, CSV, lịch sử theo kỳ và bốn công cụ chatbot. Kiểm thử frontend bao gồm dữ liệu rỗng, lỗi API và thử lại, bộ lọc và liên kết công khai. Các luồng này cũng được thử trên trình duyệt với backend demo, gồm popup, tài khoản USER/ADMIN, lưu ghim và tải CSV.
+Kiểm thử backend gồm Haversine, DBSCAN, nhiễu, tọa độ lỗi, loại trùng, quyền và phạm vi, cấu hình, cache sau sửa ghim, CSV, lịch sử theo kỳ và bốn công cụ chatbot. Bài kiểm thử bản build frontend xác nhận các đường dẫn cũ hiện trang báo không tìm thấy và menu desktop, di động đã bỏ mục bản đồ.
 
 Kết quả kiểm thử ngày 26/11/2026
 
@@ -127,9 +125,7 @@ Kết quả kiểm thử ngày 26/11/2026
 - `backend/alembic/versions/0007_hotspot_analysis.py`, `backend/app/db/models.py`, `backend/app/main.py`
 - `backend/app/modules/posts/{models/post,schemas/post,routers/post_router,services/catalog,services/listings}.py`
 - `backend/app/modules/ai/{chat,chat_hotspots,router,schemas}.py`
-- `backend/{pyproject.toml,uv.lock}`, `frontend/{package.json,package-lock.json}`
-- `frontend/src/features/hotspots/`, `frontend/src/vite-env.d.ts`
-- `frontend/src/{app/App,components/layout/AppLayout,features/admin/AdminPage,features/posts/PublicPages}.tsx`, `frontend/src/lib/api/system.ts`, `frontend/src/features/ai/{api.ts,ChatWidget.tsx}`
-- `backend/tests/unit/test_hotspot_clustering.py`, `backend/tests/api/{test_hotspots,test_ai,test_system}.py`, `frontend/src/features/hotspots/HotspotDashboard.test.tsx`
+- `backend/{pyproject.toml,uv.lock}`
+- `backend/tests/unit/test_hotspot_clustering.py`, `backend/tests/api/{test_hotspots,test_ai,test_system}.py`
 
-Tính năng theo vai trò LOCATION MANAGER cần hệ thống phân công địa điểm trước khi có thể triển khai an toàn. Nhận xét trên dashboard dùng quy tắc thống kê và hoạt động độc lập với OpenAI. FindBack không xác định tên tòa nhà cụ thể qua geocoding ở phiên bản này, chỉ dùng nhóm địa điểm công cộng và thành phố do người đăng chọn.
+Tính năng theo vai trò LOCATION MANAGER cần hệ thống phân công địa điểm trước khi có thể triển khai an toàn. Nhận xét trong API dùng quy tắc thống kê và hoạt động độc lập với OpenAI. Phân tích dùng nhóm địa điểm công cộng và thành phố do người đăng chọn.
