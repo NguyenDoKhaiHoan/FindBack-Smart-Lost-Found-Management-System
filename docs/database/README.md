@@ -8,6 +8,15 @@ xem [bàn giao quyết định/trao trả](../api/claims-decisions-implementatio
 
 PostgreSQL, SQLAlchemy và Alembic được đề xuất trong phân tích. Đây là danh sách bảng/thuộc tính sơ bộ, chưa phải schema thực thi hay ERD đã chốt.
 
+Phần Claims có [bản nháp độc lập](claims.md) trong schema `claims_dev` để phát
+triển trước khi ghép User/Post. Đây chưa phải schema tích hợp hoặc migration
+Alembic đã chốt; các FK bên ngoài và quy tắc liên module còn chờ nhóm thống nhất.
+Đã có [bảng Returns nháp, hàm/trigger và test tổng hợp](claims-returns-testing.md)
+để thực hành toàn bộ luồng Claims → Returns trong pgAdmin.
+
+Có [file SQL tổng hợp ba bảng, rà soát function/trigger và 61 test](claims-returns-bundle.md)
+chạy độc lập trong schema `claims_returns_demo`.
+
 | Bảng | Dữ liệu chính |
 | --- | --- |
 | `users` | id, email, password_hash, role, status |
